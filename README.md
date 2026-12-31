@@ -11,7 +11,8 @@ price band, why-check 5 columns, expert-insight split, how-it-works
 cards, why-choose columns, dark slate footer; Open Sans throughout,
 purple (#5e2b97) section headings. Deliberately different from
 RegDecode's light left-aligned layout. Branding, copy and logo are
-RegVerify's own. Built locally 31 Dec 2026; not pushed/deployed yet.
+RegVerify's own. Built 31 Dec 2026 and pushed to ayubxd/-regverify
+(main, ayubxd author); Vercel import + regverify.site domain pending Sam.
 
 Pages: home, /check (locked preview), /sample-report, /pricing, /faq,
 /contact, /terms, /privacy, /thank-you (auto report download).
