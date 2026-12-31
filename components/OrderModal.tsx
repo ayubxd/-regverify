@@ -1,15 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AlertCircle, LoaderCircle, Lock, ShoppingCart, X } from "lucide-react";
 import { site } from "@/lib/config";
 import { MiniPlate } from "./SampleReportCard";
 
 /**
  * Order details modal shown after a registration is entered.
- * Buy Now first emails the entry (REG + form) via /api/order, then
- * redirects to the checkout in lib/config.ts. If no checkout is
- * connected yet, nothing is submitted.
+ * Buy Now first emails the entry (REG + form) via /api/order — like
+ * RegDecode — then redirects to the checkout in lib/config.ts.
+ * Until Sam supplies a checkout link, the entry email is still sent
+ * and the customer sees a confirmation instead of a redirect.
  */
 export default function OrderModal({
   reg,
@@ -24,13 +26,14 @@ export default function OrderModal({
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [sent, setSent] = useState(false);
   const firstFieldRef = useRef<HTMLInputElement>(null);
 
   const displayReg = reg.length > 4 ? `${reg.slice(0, -3)} ${reg.slice(-3)}` : reg;
   const currentYear = new Date().getFullYear();
 
   useEffect(() => {
-    firstFieldRef.current?.focus();
+    firstFieldRef.current?.focus({ preventScroll: true });
     document.body.style.overflow = "hidden";
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") onClose();
@@ -55,7 +58,6 @@ export default function OrderModal({
       return setError("Enter a valid email address — your report will be sent there.");
     }
     if (!agreed) return setError("Please tick the box to confirm you accept the non-refundable policy.");
-    if (!site.checkoutUrl) return setError("Checkout is not available right now. Please try again later.");
 
     setError("");
     setSubmitting(true);
@@ -95,14 +97,14 @@ export default function OrderModal({
         return;
       }
       setSubmitting(false);
-      setError("Checkout is not available right now. Please try again later.");
+      setSent(true);
     } catch (err) {
       setSubmitting(false);
       setError(err instanceof Error ? err.message : "We could not submit your details. Please try again.");
     }
   }
 
-  return (
+  return createPortal(
     <div
       className="modal-backdrop"
       role="presentation"
@@ -194,11 +196,19 @@ export default function OrderModal({
               <><ShoppingCart size={20} aria-hidden="true" /> Buy Now — {site.reportPrice}</>
             )}
           </button>
+          {sent && (
+            <p className="modal-notice" role="status">
+              Thanks — your details have been received. Checkout is not
+              available right now, so no payment has been taken. We will
+              email you at {email.trim()} once it is ready.
+            </p>
+          )}
           <p className="modal-secure">
             <Lock size={14} aria-hidden="true" /> Secure checkout · One-time payment
           </p>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
