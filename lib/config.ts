@@ -6,16 +6,15 @@
  * yellow registration plate, green call-to-action, white report card.
  * Branding, copy and logo are RegVerify's own.
  *
- * Price £55 shown as the starting rate (same starting point as the other
- * sites) — Sam to confirm/change once the checkout link is supplied, so
- * the site price and checkout total match.
+ * Price £25 one-time (Sam, 31 Dec 2026), matching the Freemius
+ * checkout product 41026 / plan 71533 supplied by Sam (total verified
+ * £25.00 on 29 Dec 2026 when it was EpicVin Pro's checkout).
  *
- * Checkout: not connected yet. Sam has not given a RegVerify payment
- * link, and no other site's link is reused here, so Buy Now submits
- * nothing until a link is set. Set NEXT_PUBLIC_CHECKOUT_URL in Vercel
- * (or replace the null below) when Sam supplies it. Buy Now first emails
+ * Checkout: Freemius product 41026 / plan 71533. Buy Now first emails
  * the entry form via /api/order (like RegXtract/RegDecode), then
- * redirects to the checkout.
+ * redirects to the checkout. Freemius Redirect Checkout for this
+ * product should point to https://regverify.site/thank-you for the
+ * auto report download (Sam to set in Freemius).
  *
  * Contact email defaults to support@regverify.site (mailbox not verified);
  * override with NEXT_PUBLIC_CONTACT_EMAIL.
@@ -36,15 +35,16 @@ export const site = {
   url: "https://regverify.site",
   tagline: "UK vehicle history checks by registration number",
   email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "support@regverify.site",
-  checkoutUrl: (process.env.NEXT_PUBLIC_CHECKOUT_URL || null) as string | null,
-  reportPrice: "£55",
+  checkoutUrl: (process.env.NEXT_PUBLIC_CHECKOUT_URL ||
+    "https://checkout.freemius.com/product/41026/plan/71533/") as string | null,
+  reportPrice: "£25",
 };
 
 export const plans = [
   {
     id: "full",
     name: "Full report",
-    price: "£55" as string | null,
+    price: "£25" as string | null,
     unit: "one vehicle",
     blurb: "The complete vehicle details report for your own car — engine, gearbox, make, model and full technical specifications.",
     features: [

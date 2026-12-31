@@ -283,7 +283,7 @@ export default function HomePage() {
             before you buy.
           </p>
           <p className="band-text left">
-            The full RegVerify report is just <strong>£55 one-time</strong>,
+            The full RegVerify report is just <strong>£25 one-time</strong>,
             giving you complete peace of mind when purchasing a used car.
             Your report covers the key recorded details, including:
           </p>
@@ -381,7 +381,7 @@ export default function HomePage() {
               See the Sample Report
             </Link>
             <Link className="btn btn-primary pill-btn" href="/pricing">
-              View Pricing — £55 One-Time
+              View Pricing — £25 One-Time
             </Link>
           </div>
         </div>
