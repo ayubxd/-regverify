@@ -124,6 +124,9 @@ export default function OrderModal({
 
         <span className="eyebrow">Full vehicle report</span>
         <h2 id="order-modal-title">Almost there — confirm the vehicle</h2>
+        <p className="modal-partner">
+          We&rsquo;re taking payment via our partner <strong>Epicvin</strong>.
+        </p>
         <p className="modal-sub">
           You're checking <MiniPlate reg={displayReg} />. Add the vehicle
           details below so we can match the report to the right car.
@@ -204,7 +207,7 @@ export default function OrderModal({
             </p>
           )}
           <p className="modal-secure">
-            <Lock size={14} aria-hidden="true" /> Secure checkout · One-time payment
+            <Lock size={14} aria-hidden="true" /> Secure checkout via Payoneer · One-time payment
           </p>
         </form>
       </div>

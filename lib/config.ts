@@ -6,15 +6,15 @@
  * yellow registration plate, green call-to-action, white report card.
  * Branding, copy and logo are RegVerify's own.
  *
- * Price £25 one-time (Sam, 31 Dec 2026), matching the Freemius
- * checkout product 41026 / plan 71533 supplied by Sam (total verified
- * £25.00 on 29 Dec 2026 when it was EpicVin Pro's checkout).
- *
- * Checkout: Freemius product 41026 / plan 71533. Buy Now first emails
- * the entry form via /api/order (like RegXtract/RegDecode), then
- * redirects to the checkout. Freemius Redirect Checkout for this
- * product should point to https://regverify.site/thank-you for the
- * auto report download (Sam to set in Freemius).
+ * Price £59 one-time (Sam, 2 Jan 2027 PKT). Checkout is Sam's Payoneer
+ * payment-request link (payee "Epicvin pro", £59.99 GBP for "Digital
+ * report", due 6 Jan 2027 — same link as EpicVin Pro/RegDecode), so the
+ * modal carries the line "We're taking payment via our partner Epicvin."
+ * Freemius product 41026 / plan 71533 (£25) was the checkout before this;
+ * restore it (and rate £25) only when Sam says so. Payoneer has no
+ * auto-redirect to /thank-you, so customers must return to the site
+ * themselves for the auto report download. Buy Now first emails the
+ * entry form via /api/order (like RegXtract/RegDecode), then redirects.
  *
  * Contact email defaults to support@regverify.site (mailbox not verified);
  * override with NEXT_PUBLIC_CONTACT_EMAIL.
@@ -36,15 +36,15 @@ export const site = {
   tagline: "UK vehicle history checks by registration number",
   email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "support@regverify.site",
   checkoutUrl: (process.env.NEXT_PUBLIC_CHECKOUT_URL ||
-    "https://checkout.freemius.com/product/41026/plan/71533/") as string | null,
-  reportPrice: "£25",
+    "https://link.payoneer.com/Token?t=5CB58D6EF31D487CBB645A7885EAF04D") as string | null,
+  reportPrice: "£59",
 };
 
 export const plans = [
   {
     id: "full",
     name: "Full report",
-    price: "£25" as string | null,
+    price: "£59" as string | null,
     unit: "one vehicle",
     blurb: "The complete vehicle details report for your own car — engine, gearbox, make, model and full technical specifications.",
     features: [

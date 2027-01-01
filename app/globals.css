@@ -736,3 +736,9 @@ h1, h2, h3, h4 { letter-spacing: 0; }
   background: var(--primary-soft); color: var(--primary-strong);
   border: 0;
 }
+.modal-partner {
+  background: #e8f1fe; color: var(--ink); font-weight: 700;
+  border-radius: 10px; padding: 10px 14px; margin: 0 0 14px;
+  font-size: 0.95rem; text-align: center;
+}
+.modal-partner strong { color: #1a56db; }
