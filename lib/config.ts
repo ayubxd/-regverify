@@ -7,9 +7,10 @@
  * Branding, copy and logo are RegVerify's own.
  *
  * Price £59 one-time (Sam, 2 Jan 2027 PKT). Checkout is Sam's Payoneer
- * payment-request link (payee "Epicvin pro", £59.99 GBP for "Digital
- * report", due 6 Jan 2027 — same link as EpicVin Pro/RegDecode), so the
- * modal carries the line "We're taking payment via our partner Epicvin."
+ * payment-request link (payee "Syed Noor Muhammed", £59.99 GBP for
+ * "Digital report", due 7 Jan 2027, RegVerify only — replaced the
+ * shared EpicVin link on 2 Jan 2027 PKT), and the modal carries the
+ * line "We're taking payment via our partner Epicvin."
  * Freemius product 41026 / plan 71533 (£25) was the checkout before this;
  * restore it (and rate £25) only when Sam says so. Payoneer has no
  * auto-redirect to /thank-you, so customers must return to the site
@@ -36,7 +37,7 @@ export const site = {
   tagline: "UK vehicle history checks by registration number",
   email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "support@regverify.site",
   checkoutUrl: (process.env.NEXT_PUBLIC_CHECKOUT_URL ||
-    "https://link.payoneer.com/Token?t=5CB58D6EF31D487CBB645A7885EAF04D") as string | null,
+    "https://link.payoneer.com/Token?t=1CE027BD92C44B259F6E7038F69CE007&src=mobileLink") as string | null,
   reportPrice: "£59",
   bankPrice: "£49.99",
   bank: {
