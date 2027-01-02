@@ -772,3 +772,7 @@ h1, h2, h3, h4 { letter-spacing: 0; }
 .proof-upload:hover { border-color: var(--primary); }
 .proof-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 @media (max-width: 520px) { .pay-options { grid-template-columns: 1fr; } }
+
+.proof-sent-banner { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 90; display: flex; align-items: flex-start; gap: 10px; width: min(560px, calc(100vw - 32px)); padding: 14px 16px; border-radius: 12px; background: #e9f9ef; border: 1px solid #9fe3b8; color: #14532d; box-shadow: 0 18px 44px rgba(10, 30, 60, 0.22); }
+.proof-sent-banner p { margin: 0; font-size: 14px; line-height: 1.5; }
+.proof-sent-banner button { margin-left: auto; background: none; border: 0; color: inherit; cursor: pointer; padding: 2px; }

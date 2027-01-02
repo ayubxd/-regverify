@@ -53,27 +53,48 @@ export async function sendEntryEmail(entry: OrderEntry): Promise<void> {
   }
 }
 
-export async function sendProofEmail(entry: OrderEntry, proof: File): Promise<void> {
-  const form = new FormData();
-  form.append("_subject", `RegVerify bank payment proof — ${entry.reg} (${entry.model}, ${entry.year}) £49.99`);
-  form.append("_template", "table");
-  form.append("Registration Number", entry.reg);
-  form.append("Vehicle Model", entry.model);
-  form.append("Model Year", entry.year);
-  form.append("Customer Email", entry.email);
-  form.append("Amount", "£49.99 GBP bank transfer");
-  form.append("Non-refundable policy accepted", "Yes");
-  form.append("attachment", proof);
-  const response = await fetch(`https://formsubmit.co/ajax/${NOTIFY_EMAIL}`, {
-    method: "POST",
-    headers: { Accept: "application/json" },
-    body: form,
-  });
-  const result = (await response.json().catch(() => null)) as { success?: string | boolean; message?: string } | null;
-  if (!response.ok || String(result?.success) !== "true") {
-    throw new Error(
-      result?.message ||
-        "We could not send your proof. Please email it to " + NOTIFY_EMAIL + " with your registration number.",
-    );
+/**
+ * Proof goes through FormSubmit's classic form endpoint (not AJAX):
+ * the AJAX endpoint failed with "Failed to fetch" from the live site
+ * on 2 Jan 2027 PKT, while a normal form POST with the file attached
+ * is FormSubmit's supported route. The browser navigates to
+ * FormSubmit and returns via _next to the site with ?proof=sent.
+ * FormSubmit still needs a one-time activation click in the inbox.
+ */
+export function sendProofEmail(entry: OrderEntry, proof: File): void {
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = `https://formsubmit.co/${NOTIFY_EMAIL}`;
+  form.enctype = "multipart/form-data";
+  form.style.display = "none";
+
+  const fields: Record<string, string> = {
+    _subject: `RegVerify bank payment proof — ${entry.reg} (${entry.model}, ${entry.year}) £49.99`,
+    _template: "table",
+    _next: `${window.location.origin}/?proof=sent`,
+    _captcha: "false",
+    "Registration Number": entry.reg,
+    "Vehicle Model": entry.model,
+    "Model Year": entry.year,
+    "Customer Email": entry.email,
+    Amount: "£49.99 GBP bank transfer",
+    "Non-refundable policy accepted": "Yes",
+  };
+  for (const [name, value] of Object.entries(fields)) {
+    const input = document.createElement("input");
+    input.type = "hidden";
+    input.name = name;
+    input.value = value;
+    form.appendChild(input);
   }
+  const fileInput = document.createElement("input");
+  fileInput.type = "file";
+  fileInput.name = "attachment";
+  const transfer = new DataTransfer();
+  transfer.items.add(proof);
+  fileInput.files = transfer.files;
+  form.appendChild(fileInput);
+
+  document.body.appendChild(form);
+  form.submit();
 }

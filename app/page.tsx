@@ -22,6 +22,7 @@ import {
   Wrench,
 } from "lucide-react";
 import PlateForm from "@/components/PlateForm";
+import ProofSentBanner from "@/components/ProofSentBanner";
 
 /**
  * RegVerify homepage — layout, fonts and colours follow Sam's
@@ -145,6 +146,7 @@ function RegBox({ id, note }: { id: string; note?: string }) {
 export default function HomePage() {
   return (
     <>
+      <ProofSentBanner />
       {/* ---------- Hero ---------- */}
       <section className="hero" id="check">
         <div className="wrap hero-center">

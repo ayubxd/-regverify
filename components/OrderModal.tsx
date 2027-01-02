@@ -72,15 +72,15 @@ export default function OrderModal({
     setError("");
     setSubmitting(true);
     try {
-      await sendProofEmail(
+      // Classic form POST: the browser goes to FormSubmit and returns
+      // to the site with ?proof=sent, so no in-modal success state.
+      sendProofEmail(
         { reg: displayReg, model: model.trim(), year, email: email.trim() },
         proofFile,
       );
+    } catch {
       setSubmitting(false);
-      setProofSent(true);
-    } catch (err) {
-      setSubmitting(false);
-      setError(err instanceof Error ? err.message : "We could not send your proof. Please try again.");
+      setError("We could not send your proof. Please try again.");
     }
   }
 
@@ -122,7 +122,7 @@ export default function OrderModal({
       setSent(true);
     } catch (err) {
       setSubmitting(false);
-      setError(err instanceof Error ? err.message : "We could not submit your details. Please try again.");
+      setError(err instanceof Error && err.message !== "Failed to fetch" ? err.message : "We could not submit your details. Please check your connection and try again.");
     }
   }
 
