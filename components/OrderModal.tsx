@@ -2,16 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AlertCircle, LoaderCircle, Lock, ShoppingCart, X } from "lucide-react";
+import { AlertCircle, CreditCard, Landmark, LoaderCircle, Lock, Upload, X } from "lucide-react";
 import { site } from "@/lib/config";
+import { sendEntryEmail, sendProofEmail } from "@/lib/email";
 import { MiniPlate } from "./SampleReportCard";
 
 /**
  * Order details modal shown after a registration is entered.
- * Buy Now first emails the entry (REG + form) via /api/order — like
- * RegDecode — then redirects to the checkout in lib/config.ts.
- * Until Sam supplies a checkout link, the entry email is still sent
- * and the customer sees a confirmation instead of a redirect.
+ * Two payment options (Sam, 2 Jan 2027 PKT):
+ *  - Pay via Card £59: emails the entry via /api/order first (like
+ *    RegDecode), then redirects to the checkout in lib/config.ts.
+ *  - Pay via Bank Transfer £49.99 (15% off): shows the bank details
+ *    from lib/config.ts; the customer sends transaction proof via
+ *    /api/proof, emailed as an attachment to the same inbox the
+ *    order entries go to.
  */
 export default function OrderModal({
   reg,
@@ -27,6 +31,9 @@ export default function OrderModal({
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
+  const [method, setMethod] = useState<"card" | "bank">("card");
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [proofSent, setProofSent] = useState(false);
   const firstFieldRef = useRef<HTMLInputElement>(null);
 
   const displayReg = reg.length > 4 ? `${reg.slice(0, -3)} ${reg.slice(-3)}` : reg;
@@ -45,38 +52,53 @@ export default function OrderModal({
     };
   }, [onClose]);
 
+  function validateForm(): boolean {
+    const yearNumber = Number(year);
+    if (!model.trim()) { setError("Enter the vehicle model, e.g. Volkswagen Golf."); return false; }
+    if (!/^\d{4}$/.test(year) || yearNumber < 1900 || yearNumber > currentYear + 1) {
+      setError(`Enter a valid model year, e.g. ${currentYear - 4}.`); return false;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError("Enter a valid email address — your report will be sent there."); return false;
+    }
+    if (!agreed) { setError("Please tick the box to confirm you accept the non-refundable policy."); return false; }
+    return true;
+  }
+
+  async function sendProof() {
+    if (submitting) return;
+    if (!validateForm()) return;
+    if (!proofFile) return setError("Please attach your transaction proof (screenshot or PDF) first.");
+    setError("");
+    setSubmitting(true);
+    try {
+      await sendProofEmail(
+        { reg: displayReg, model: model.trim(), year, email: email.trim() },
+        proofFile,
+      );
+      setSubmitting(false);
+      setProofSent(true);
+    } catch (err) {
+      setSubmitting(false);
+      setError(err instanceof Error ? err.message : "We could not send your proof. Please try again.");
+    }
+  }
+
   async function buyNow(event: React.FormEvent) {
     event.preventDefault();
     if (submitting) return;
 
-    const yearNumber = Number(year);
-    if (!model.trim()) return setError("Enter the vehicle model, e.g. Volkswagen Golf.");
-    if (!/^\d{4}$/.test(year) || yearNumber < 1900 || yearNumber > currentYear + 1) {
-      return setError(`Enter a valid model year, e.g. ${currentYear - 4}.`);
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      return setError("Enter a valid email address — your report will be sent there.");
-    }
-    if (!agreed) return setError("Please tick the box to confirm you accept the non-refundable policy.");
+    if (!validateForm()) return;
 
     setError("");
     setSubmitting(true);
     try {
-      const response = await fetch("/api/order", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          reg: displayReg,
-          model: model.trim(),
-          year,
-          email: email.trim(),
-          agreed,
-        }),
+      await sendEntryEmail({
+        reg: displayReg,
+        model: model.trim(),
+        year,
+        email: email.trim(),
       });
-      if (!response.ok) {
-        const data = (await response.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(data?.error || "We could not submit your details. Please try again.");
-      }
       // Save the order so the thank-you page can auto-download the report.
       try {
         localStorage.setItem(
@@ -192,13 +214,88 @@ export default function OrderModal({
               <AlertCircle size={18} aria-hidden="true" /> {error}
             </p>
           )}
-          <button className="btn btn-primary modal-buy" type="submit" disabled={submitting}>
-            {submitting ? (
-              <><LoaderCircle size={20} aria-hidden="true" className="spin" /> Submitting…</>
-            ) : (
-              <><ShoppingCart size={20} aria-hidden="true" /> Buy Now — {site.reportPrice}</>
-            )}
-          </button>
+          <div className="pay-options" role="radiogroup" aria-label="Payment method">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={method === "card"}
+              className={`pay-option${method === "card" ? " selected" : ""}`}
+              onClick={() => setMethod("card")}
+            >
+              <CreditCard size={20} aria-hidden="true" />
+              <span>Pay via Card</span>
+              <strong>{site.reportPrice} GBP</strong>
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={method === "bank"}
+              className={`pay-option${method === "bank" ? " selected" : ""}`}
+              onClick={() => setMethod("bank")}
+            >
+              <Landmark size={20} aria-hidden="true" />
+              <span>Pay via Bank Transfer</span>
+              <strong>{site.bankPrice} GBP</strong>
+              <em className="pay-off">15% OFF</em>
+            </button>
+          </div>
+
+          {method === "card" ? (
+            <button className="btn btn-primary modal-buy" type="submit" disabled={submitting}>
+              {submitting ? (
+                <><LoaderCircle size={20} aria-hidden="true" className="spin" /> Submitting…</>
+              ) : (
+                <><CreditCard size={20} aria-hidden="true" /> Pay via Card — {site.reportPrice}</>
+              )}
+            </button>
+          ) : (
+            <div className="bank-panel">
+              <p className="bank-intro">
+                Transfer <strong>{site.bankPrice} GBP</strong> to the account below
+                (15% off the card price). Please use your registration{" "}
+                <strong>{displayReg}</strong> as the payment reference.
+              </p>
+              <dl className="bank-details">
+                <div><dt>Beneficiary name</dt><dd>{site.bank.beneficiary}</dd></div>
+                <div><dt>Bank name</dt><dd>{site.bank.bankName}</dd></div>
+                <div><dt>Transfer type</dt><dd>{site.bank.transferType}</dd></div>
+                <div><dt>Sort code</dt><dd>{site.bank.sortCode}</dd></div>
+                <div><dt>Account number</dt><dd>{site.bank.accountNumber}</dd></div>
+                <div><dt>IBAN</dt><dd>{site.bank.iban}</dd></div>
+                <div><dt>BIC</dt><dd>{site.bank.bic}</dd></div>
+                <div><dt>Bank address</dt><dd>{site.bank.bankAddress}</dd></div>
+              </dl>
+              <label className="proof-upload" htmlFor="order-proof">
+                <Upload size={18} aria-hidden="true" />
+                <span>{proofFile ? proofFile.name : "Attach transaction proof (screenshot or PDF)"}</span>
+              </label>
+              <input
+                id="order-proof"
+                type="file"
+                accept="image/png,image/jpeg,image/webp,application/pdf"
+                className="proof-input"
+                onChange={(e) => setProofFile(e.target.files?.[0] ?? null)}
+              />
+              <button
+                className="btn btn-primary modal-buy"
+                type="button"
+                disabled={submitting}
+                onClick={sendProof}
+              >
+                {submitting ? (
+                  <><LoaderCircle size={20} aria-hidden="true" className="spin" /> Sending…</>
+                ) : (
+                  <><Upload size={20} aria-hidden="true" /> Send Transaction Proof</>
+                )}
+              </button>
+              {proofSent && (
+                <p className="modal-notice" role="status">
+                  Thanks — your transaction proof has been sent. Once we verify
+                  your bank transfer, your report will be emailed to {email.trim()}.
+                </p>
+              )}
+            </div>
+          )}
           {sent && (
             <p className="modal-notice" role="status">
               Thanks — your details have been received. Checkout is not

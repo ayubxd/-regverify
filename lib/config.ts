@@ -38,6 +38,17 @@ export const site = {
   checkoutUrl: (process.env.NEXT_PUBLIC_CHECKOUT_URL ||
     "https://link.payoneer.com/Token?t=5CB58D6EF31D487CBB645A7885EAF04D") as string | null,
   reportPrice: "£59",
+  bankPrice: "£49.99",
+  bank: {
+    bankName: "Citibank",
+    transferType: "Local transfer",
+    bankAddress: "Canada Square, Canary Wharf London, E14 5LB United Kingdom",
+    sortCode: "185008",
+    iban: "GB15CITI18500857254776",
+    bic: "CITIGB2L",
+    accountNumber: "57254776",
+    beneficiary: "Epicvin pro",
+  },
 };
 
 export const plans = [
