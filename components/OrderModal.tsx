@@ -72,15 +72,15 @@ export default function OrderModal({
     setError("");
     setSubmitting(true);
     try {
-      // Classic form POST: the browser goes to FormSubmit and returns
-      // to the site with ?proof=sent, so no in-modal success state.
-      sendProofEmail(
+      await sendProofEmail(
         { reg: displayReg, model: model.trim(), year, email: email.trim() },
         proofFile,
       );
-    } catch {
       setSubmitting(false);
-      setError("We could not send your proof. Please try again.");
+      setProofSent(true);
+    } catch (err) {
+      setSubmitting(false);
+      setError(err instanceof Error && err.message !== "Failed to fetch" ? err.message : "We could not send your proof. Please check your connection and try again.");
     }
   }
 

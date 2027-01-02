@@ -4,12 +4,10 @@
  *
  * Entry emails go through Web3Forms using the same public access key
  * EpicVin Pro already uses in its client JS, so they land in the same
- * inbox (car.check.store@gmail.com). Web3Forms free plan has no file
- * attachments, so bank-transfer proof goes through FormSubmit's free
- * AJAX endpoint to the same inbox with the proof attached; FormSubmit
- * needs a one-time activation click in that inbox before it delivers.
- * The /api/order and /api/proof Gmail routes remain for if/when Sam
- * sets the Gmail env vars in Vercel later.
+ * inbox (car.check.store@gmail.com). Bank-transfer proof goes via
+ * EpicVin Pro's server (see sendProofEmail below). The /api/order and
+ * /api/proof Gmail routes remain for if/when Sam sets the Gmail env
+ * vars in Vercel later.
  */
 
 const WEB3FORMS_ACCESS_KEY = "b396a128-42aa-46b7-8925-4cbd91f02d4e";
@@ -54,47 +52,45 @@ export async function sendEntryEmail(entry: OrderEntry): Promise<void> {
 }
 
 /**
- * Proof goes through FormSubmit's classic form endpoint (not AJAX):
- * the AJAX endpoint failed with "Failed to fetch" from the live site
- * on 2 Jan 2027 PKT, while a normal form POST with the file attached
- * is FormSubmit's supported route. The browser navigates to
- * FormSubmit and returns via _next to the site with ?proof=sent.
- * FormSubmit still needs a one-time activation click in the inbox.
+ * Proof email via EpicVin Pro's server (2 Jan 2027 PKT jugar):
+ * FormSubmit's domain went offline (registrar hold since 30 Dec
+ * 2026) and RegVerify cannot take Gmail env vars right now, so the
+ * proof posts to epicvinpro.store's /api/proof-email, which emails
+ * it as an attachment to car.check.store@gmail.com using that
+ * project's existing Gmail env vars. File cap 3 MB (server limit).
  */
-export function sendProofEmail(entry: OrderEntry, proof: File): void {
-  const form = document.createElement("form");
-  form.method = "POST";
-  form.action = `https://formsubmit.co/${NOTIFY_EMAIL}`;
-  form.enctype = "multipart/form-data";
-  form.style.display = "none";
+const PROOF_ENDPOINT = "https://www.epicvinpro.store/api/proof-email";
 
-  const fields: Record<string, string> = {
-    _subject: `RegVerify bank payment proof — ${entry.reg} (${entry.model}, ${entry.year}) £49.99`,
-    _template: "table",
-    _next: `${window.location.origin}/?proof=sent`,
-    _captcha: "false",
-    "Registration Number": entry.reg,
-    "Vehicle Model": entry.model,
-    "Model Year": entry.year,
-    "Customer Email": entry.email,
-    Amount: "£49.99 GBP bank transfer",
-    "Non-refundable policy accepted": "Yes",
-  };
-  for (const [name, value] of Object.entries(fields)) {
-    const input = document.createElement("input");
-    input.type = "hidden";
-    input.name = name;
-    input.value = value;
-    form.appendChild(input);
+export async function sendProofEmail(entry: OrderEntry, proof: File): Promise<void> {
+  if (proof.size > 3 * 1024 * 1024) {
+    throw new Error("Proof file is too large — please keep it under 3 MB.");
   }
-  const fileInput = document.createElement("input");
-  fileInput.type = "file";
-  fileInput.name = "attachment";
-  const transfer = new DataTransfer();
-  transfer.items.add(proof);
-  fileInput.files = transfer.files;
-  form.appendChild(fileInput);
-
-  document.body.appendChild(form);
-  form.submit();
+  const proofBase64 = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+    reader.onerror = () => reject(new Error("Could not read the proof file."));
+    reader.readAsDataURL(proof);
+  });
+  const response = await fetch(PROOF_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      brand: "RegVerify",
+      reg: entry.reg,
+      model: entry.model,
+      year: entry.year,
+      email: entry.email,
+      amount: "£49.99",
+      proofName: proof.name,
+      proofType: proof.type,
+      proofBase64,
+    }),
+  });
+  const result = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+  if (!response.ok || !result?.ok) {
+    throw new Error(
+      result?.error ||
+        "We could not send your proof. Please email it to " + NOTIFY_EMAIL + " with your registration number.",
+    );
+  }
 }
